@@ -47,6 +47,11 @@ if not GROQ_API_KEY:
 client = Groq(api_key=GROQ_API_KEY, timeout=60.0)
 
 
+@app.get("/health")
+async def health_check():
+    return {"status": "ok", "service": "proposal-agent"}
+
+
 class ProposalRequest(BaseModel):
     job_description: str
 
