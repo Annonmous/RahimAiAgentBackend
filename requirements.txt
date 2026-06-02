@@ -1,0 +1,7 @@
+fastapi
+uvicorn
+groq
+fpdf2
+pypdf
+python-dotenv
+python-multipart

@@ -41,15 +41,22 @@ app.add_middleware(
 )
 
 GROQ_API_KEY = os.getenv("GROQ_API_KEY")
-if not GROQ_API_KEY:
-    raise RuntimeError("Missing GROQ_API_KEY. Add it to your environment or .env file.")
+client = Groq(api_key=GROQ_API_KEY, timeout=60.0) if GROQ_API_KEY else None
 
-client = Groq(api_key=GROQ_API_KEY, timeout=60.0)
+
+def get_groq_client() -> Groq:
+    if client is None:
+        raise RuntimeError("Missing GROQ_API_KEY. Set it in environment variables.")
+    return client
 
 
 @app.get("/health")
 async def health_check():
-    return {"status": "ok", "service": "proposal-agent"}
+    return {
+        "status": "ok",
+        "service": "proposal-agent",
+        "groq_configured": bool(GROQ_API_KEY),
+    }
 
 
 class ProposalRequest(BaseModel):
@@ -254,7 +261,8 @@ async def generate_proposal(request: ProposalRequest):
     user_job_post = request.job_description
     dynamic_prompt = f"Write a high-converting Upwork proposal for:\n{user_job_post}"
     try:
-        completion = client.chat.completions.create(
+        groq_client = get_groq_client()
+        completion = groq_client.chat.completions.create(
             model="llama-3.1-8b-instant",
             messages=[{"role": "user", "content": dynamic_prompt}],
             temperature=0.7,
@@ -270,7 +278,8 @@ async def generate_cv(request: CVRequest):
     user_info = request.personal_details
     cv_blueprint_prompt = f"Format this raw data into an elite technical resume blueprint matching our structural headers exactly.\nRaw Data:\n{user_info}"
     try:
-        completion = client.chat.completions.create(
+        groq_client = get_groq_client()
+        completion = groq_client.chat.completions.create(
             model="llama-3.1-8b-instant",
             messages=[{"role": "user", "content": cv_blueprint_prompt}],
             temperature=0.3,
@@ -363,7 +372,8 @@ async def run_ats_analysis(cv_text: str, job_description: str):
     }}
     """
     try:
-        completion = client.chat.completions.create(
+        groq_client = get_groq_client()
+        completion = groq_client.chat.completions.create(
             model="llama-3.1-8b-instant",
             messages=[{"role": "user", "content": ats_prompt}],
             temperature=0.2,
